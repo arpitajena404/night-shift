@@ -1,22 +1,36 @@
-# Omega Night Shift · Test reliability watch
+# Omega Night Shift
 
-**Which tests failed while we slept, under what conditions, and did they pass on an immediate retry?** This watch tests the repository's actual task-digest application across time zones and worker counts. The morning handover turns failure evidence into a prioritized developer checklist. No auto-fixes, pushes or merges.
+**A passing retry shouldn't erase a failed test.** Two Omega agents run this repository's task-digest tests across four time zones and two worker settings. The morning report shows what failed, what passed on retry, and how to reproduce the failure. The watch writes reports and checkpoints, never edits source or merges changes.
 
-Built with **Tirion** as the primary coding agent for [Night Shift](https://www.wemakedevs.org/hackathons/nightshift). Runtime: Node.js and Omega. Checks: Node test runner, ESLint/SonarJS and optional SonarQube Cloud. The two Omega agents use local rule-based providers, not a hosted LLM. An optional tool-free Tirion review can use your configured model. See [the submission guide](SUBMISSION.md) for CI setup, demo, evidence and feedback.
+Built with **Tirion** for the [Night Shift hackathon](https://www.wemakedevs.org/hackathons/nightshift). Both agents use deterministic local providers. You can opt into a model-generated review from Tirion at the end of a shift.
 
-## Start here
+[How it works](#what-each-pass-does) · [Crash recovery](#crash-recovery-drill) · [Reports](#read-the-results) · [CI and submission](SUBMISSION.md) · [MIT license](LICENSE)
 
-Use Node.js 24 (also supports 22.18+ on 22.x) with npm. From a trusted checkout on your own computer:
+## Quick start
 
-```powershell
+Install Git, Node.js 24 (or Node.js 22.18+ on the 22.x line) and npm. No API key or `.env` is needed for the local drill.
+
+```sh
+git clone https://github.com/arpitajena404/night-shift
+cd night-shift
 npm ci --ignore-scripts
 npm run check
 npm run drill
 ```
 
-`drill` runs one real pass and exits. The watch does **not** read your personal `tasks.json`. No `.env` is required. If you have imported the public project into SonarQube Cloud, set `$env:SONAR_PROJECT_KEY='your-exact-public-project-key'` in PowerShell before launching, or set `SONAR_PROJECT_KEY` in `.env`. An anonymous GET reads only the public EU `main` gate; no code or token goes in the request. Without the key, the watch runs locally and reports `NOT_CONFIGURED`, not a pass. Check the exact branch and commit on Cloud separately.
+The drill runs one pass and prints the output directory. Open `morning.md` there to review the results. Tests use temporary data, not your personal `tasks.json`.
 
-### Real six-hour run (start it yourself)
+| Command | Purpose |
+| --- | --- |
+| `npm run check` | Run SonarJS lint and the full test suite with coverage. |
+| `npm run drill` | Run one pass or resume an interrupted drill. |
+| `npm run shift` | Run 25 observations over at least six hours. |
+| `npm run shift:tirion` | Run the same shift with one optional Tirion review. |
+| `npm run evidence` | Validate the latest shift log against the December 2026 event window. |
+
+**Optional SonarQube Cloud check:** Set `SONAR_PROJECT_KEY` in `.env` to the exact public project key before starting. The watch reads the EU `main` gate anonymously. It sends no code or token. Without a key it reports `NOT_CONFIGURED`, not a pass. The [GitHub Actions workflow](.github/workflows/quality.yml) is separate: its main-branch scan requires `SONAR_ORGANIZATION` and `SONAR_PROJECT_KEY` as repository variables and `SONAR_TOKEN` as an Actions secret. See [setup instructions](SUBMISSION.md).
+
+## Run an overnight watch
 
 ```powershell
 npm run shift
@@ -33,7 +47,9 @@ Leave the machine plugged in, awake, and the terminal open. Do not interact with
 
 The watch never publishes code. Review findings in Tirion, rerun checks, and require a passing Cloud gate for the code you actually merge. `main` observations are **not** proof that your local snapshot was scanned.
 
-### Pull the plug — separate from the long run
+### Crash recovery drill
+
+Use a separate drill, not the unattended shift. Omega saves each completed step before starting the next one.
 
 1. In a terminal, start `npm run drill`. Wait for `workflow.checkpointed  investigate`, then `tests.started` while the real tests are running.
 2. Close that terminal in mid-job. Open another in the same directory and run `npm run drill` again. Look for `shift.resumed`, `pass.resumed` and `investigate` with the same run directory. `scout` should finish only once in the JSONL log. The unfinished test step can repeat.
@@ -41,11 +57,22 @@ The watch never publishes code. Review findings in Tirion, rerun checks, and req
 
 ### Read the results
 
-`runs/watch/{drill,shift}/latest.json` points to a unique run folder. In it, `morning.md` updates after each pass and `events.jsonl` records dated workflow steps, handoffs, profiles, results, retry attempts and failures. `state.json` holds the atomic checkpoint and completed summaries. The per-pass Omega memory and key files stay local. Rerunning the same command resumes an incomplete job, even if the machine restarted. Recovery preserves work, **not** contest continuity. After an interruption, start a separate uninterrupted attempt with `npm run shift -- --fresh`.
+`runs/watch/{drill,shift}/latest.json` points to a unique run folder.
+
+| File | What to look for |
+| --- | --- |
+| `morning.md` | Priority actions, earlier signals, pass history and reproduction commands for failures. |
+| `events.jsonl` | UTC timestamps, agent handoffs, profiles, first results and retries. |
+| `state.json` | Private checkpoint and completed summaries. Keep this and any Omega memory and key files local. |
+
+Rerunning the same command resumes an incomplete job, even if the machine restarted. Recovery preserves work, **not** contest continuity. After an interruption, start a separate uninterrupted attempt with `npm run shift -- --fresh`.
 
 After the full run exits, use `npm run evidence` to check the latest shift's UTC interval, contest dates, cadence, source consistency, all 25 Omega handoffs and absence of restarts. It prints the real log path or fails. This is a consistency check, not proof of attendance or a Cloud verdict. Review only `events.jsonl` and `morning.md` for sharing; never publish the whole run folder. See [SUBMISSION.md](SUBMISSION.md).
 
 ## Optional standalone task digest
+
+<details>
+<summary>Run the application under test and configure its nightly schedule</summary>
 
 The application under test turns a local JSON task list into a Markdown checklist for **tomorrow (UTC)**. No key or network is needed for the digest.
 
@@ -105,7 +132,9 @@ For Windows Task Scheduler, run `npm.cmd` with arguments `run nightly` and set *
 
 After a crash, rerun the same command. Omega restores the saved input snapshot and step outputs. An interrupted step can repeat; completed, checkpointed agents do not. A failed report write can be retried without running the agents again. Input changes after a checkpoint apply to the next new run. If the checkpoint is corrupt, restore a backup rather than silently discarding progress.
 
-Keep `runs/` private: the checkpoint and report include task text in plaintext. Keep any Omega memory files and their key files together. The default output directory, `tasks.json` and `.env` are ignored by Git; protect custom paths separately.
+Keep `runs/` private: the checkpoint and report include task text in plaintext. Keep any Omega memory files and their key files together. Git ignores private run data, `tasks.json` and `.env`. Only `runs/public/events.jsonl` and `runs/public/morning.md` are allowed through the run-directory ignore rules. Review them before sharing and protect custom paths separately.
+
+</details>
 
 ## Verification
 

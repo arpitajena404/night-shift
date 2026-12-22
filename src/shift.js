@@ -3,6 +3,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { withFileLock } from '@future-agi/omega-core';
+import { workspaceDirectory } from './paths.js';
 import { publish } from './digest.js';
 import { handover, review } from './handover.js';
 import { watchPass } from './watch-team.js';
@@ -103,10 +104,10 @@ async function monitor(session, { execute = watchPass, advise = review }) {
 }
 
 export async function runShift(options, services = {}) {
-  const { runs, mode } = options;
+  const { runs: requestedRuns, mode } = options;
   if (!['shift', 'drill'].includes(mode)) throw new Error('Expected shift or drill');
-  const root = join(runs, 'watch', mode);
-  mkdirSync(root, { recursive: true, mode: 0o700 });
+  const runs = workspaceDirectory(requestedRuns, options.workspaceRoot);
+  const root = workspaceDirectory(join(runs, 'watch', mode), options.workspaceRoot);
   return withFileLock(join(root, 'watch.lock'), async () => {
     const session = openShift(root, options);
     const { dir, state } = session;

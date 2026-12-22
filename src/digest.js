@@ -1,6 +1,7 @@
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { withFileLock } from '@future-agi/omega-core';
+import { workspaceDirectory, workspaceFile } from './paths.js';
 import { isDate, parseTasks, tomorrow } from './tasks.js';
 import { runTeam } from './team.js';
 
@@ -25,13 +26,13 @@ function recordEvent(event, log, save) {
   if (kind === 'workflow.checkpointed') save(checkpoint);
 }
 
-async function getPlan({ night, checkpoint, tasksFile, runs, log, save }) {
+async function getPlan({ night, checkpoint, tasksFile, runs, workspaceRoot, log, save }) {
   // A process can die between the last Omega checkpoint and the Markdown rename.
   if (checkpoint?.completedNodeIds.includes('final')) return checkpoint.state.nodes.final;
   let input;
   if (!checkpoint) {
     log('tasks.read.started');
-    const tasks = parseTasks(readFileSync(tasksFile, 'utf8'));
+    const tasks = parseTasks(readFileSync(workspaceFile(tasksFile, workspaceRoot), 'utf8'));
     log('tasks.read.finished', { count: tasks.length });
     input = { snapshot: JSON.stringify({ date: tomorrow(night), tasks }) };
   }
@@ -42,11 +43,11 @@ async function getPlan({ night, checkpoint, tasksFile, runs, log, save }) {
 }
 
 export async function digest({ runs = 'runs', ...options }) {
-  mkdirSync(runs, { recursive: true, mode: 0o700 });
+  runs = workspaceDirectory(runs, options.workspaceRoot);
   return withFileLock(join(runs, 'digest.lock'), () => runLocked(runs, options), { staleMs: 300_000 });
 }
 
-async function runLocked(runs, { tasksFile, now = new Date(), hour = 0, onCheckpoint }) {
+async function runLocked(runs, { tasksFile, workspaceRoot, now = new Date(), hour = 0, onCheckpoint }) {
   if (!Number.isInteger(hour) || hour < 0 || hour > 23) {
     throw new RangeError('NIGHTLY_HOUR_UTC must be an integer from 0 to 23');
   }
@@ -72,7 +73,7 @@ async function runLocked(runs, { tasksFile, now = new Date(), hour = 0, onCheckp
   };
   try {
     log(pending ? 'digest.resumed' : 'digest.started');
-    const plan = await getPlan({ night, checkpoint, tasksFile, runs, log, save });
+    const plan = await getPlan({ night, checkpoint, tasksFile, runs, workspaceRoot, log, save });
     const report = join(runs, `plan-${tomorrow(night)}.md`);
     log('report.started');
     publish(report, plan);

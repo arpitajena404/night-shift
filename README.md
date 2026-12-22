@@ -28,7 +28,7 @@ The drill runs one pass and prints the output directory. Open `morning.md` there
 | `npm run shift:tirion` | Run the same shift with one optional Tirion review. |
 | `npm run evidence` | Validate the latest shift log against the December 2026 event window. |
 
-**Optional SonarQube Cloud check:** Set `SONAR_PROJECT_KEY` in `.env` to the exact public project key before starting. The watch reads the EU `main` gate anonymously. It sends no code or token. Without a key it reports `NOT_CONFIGURED`, not a pass. The [GitHub Actions workflow](.github/workflows/quality.yml) is separate: its main-branch scan requires `SONAR_ORGANIZATION` and `SONAR_PROJECT_KEY` as repository variables and `SONAR_TOKEN` as an Actions secret. See [setup instructions](SUBMISSION.md).
+**Optional SonarQube Cloud check:** `.env.example` contains this imported public project's exact key. The watch reads its EU `main` gate anonymously; it sends no code or token. The [GitHub Actions workflow](.github/workflows/quality.yml) uses the checked-in public organization and project keys and a separate `SONAR_TOKEN` Actions secret. Automatic analysis is disabled to avoid double scans. See [setup instructions](SUBMISSION.md).
 
 ## Run an overnight watch
 
@@ -108,12 +108,12 @@ Only a nonblank `title` is required. `priority` is `high`, `medium` (default), o
 
 ### Run the standalone digest nightly
 
-`npm run nightly` checks the UTC hour, performs at most one due run, then exits. It does **not** install a scheduler. Set these values in `.env` (shell variables take precedence):
+`npm run nightly` checks the UTC hour, performs at most one due run, then exits. It does **not** install a scheduler. Set these values in `.env` (shell variables take precedence). Paths must remain inside the project folder: this restriction protects files from traversal and symlink escapes.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `TASKS_FILE` | `tasks.json` | Local input file |
-| `RUNS_DIR` | `runs` | Logs, checkpoint, memory and Markdown output |
+| `TASKS_FILE` | `tasks.json` | Existing input file inside the project folder |
+| `RUNS_DIR` | `runs` | Logs, checkpoint, memory and Markdown output inside the project folder |
 | `NIGHTLY_HOUR_UTC` | `20` | First eligible hour, 0–23, for `npm run nightly` |
 
 For Windows Task Scheduler, run `npm.cmd` with arguments `run nightly` and set **Start in** to this folder. Repeat hourly so the next invocation can retry after an interruption. For cron, replace the path below and make sure Node and npm are on the scheduler's `PATH`:

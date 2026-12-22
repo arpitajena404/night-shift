@@ -28,11 +28,11 @@ jobs:
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
           SONAR_HOST_URL: https://sonarcloud.io
-          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
-          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+          SONAR_ORGANIZATION: arpitajena404
+          SONAR_PROJECT_KEY: arpitajena404_night-shift
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
-          : "${SONAR_ORGANIZATION:?Set the SonarQube organization key in Actions variables}"
-          : "${SONAR_PROJECT_KEY:?Set the imported project key in Actions variables}"
+          : "${SONAR_ORGANIZATION:?The SonarQube organization must be configured}"
+          : "${SONAR_PROJECT_KEY:?The imported SonarQube project key must be configured}"
           : "${SONAR_TOKEN:?Set the analysis token in Actions secrets}"
           ./node_modules/.bin/sonar-scanner-npm -Dsonar.projectKey="$SONAR_PROJECT_KEY" -Dsonar.branch.name=main

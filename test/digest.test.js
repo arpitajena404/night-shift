@@ -15,7 +15,7 @@ function fixture(t) {
   const now = new Date('2027-01-31T20:00:00Z');
   const log = () => readFileSync(join(runs, '2027-01-31.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
   const checkpoint = () => JSON.parse(readFileSync(join(runs, 'checkpoint.json'), 'utf8'));
-  return { options: { runs, tasksFile, now, hour: 20 }, log, checkpoint };
+  return { options: { runs, tasksFile, workspaceRoot: dir, now, hour: 20 }, log, checkpoint };
 }
 
 function steps(log) {
@@ -37,15 +37,15 @@ test('the CLI loads the configured task file and writes a dated report', t => {
   assert.ifError(child.error);
   assert.equal(child.status, 0, child.stderr);
   const report = child.stdout.trim();
-  assert.match(report, /^runs[\\/]plan-\d{4}-\d{2}-\d{2}\.md$/);
-  assert.match(readFileSync(join(dirname(runs), report), 'utf8'), /Buy milk/);
+  assert.equal(report, join(runs, 'plan-2026-12-23.md'));
+  assert.match(readFileSync(report, 'utf8'), /Buy milk/);
 });
 
 test('a killed process resumes the original night and snapshot without rerunning the prioritizer', t => {
   const { options, log, checkpoint } = fixture(t);
   const { runs, tasksFile, now } = options;
   const child = spawnSync(process.execPath, [join(import.meta.dirname, 'fixtures/interrupt.js'),
-    runs, tasksFile, now.toISOString()], { timeout: 90_000, encoding: 'utf8' });
+    runs, tasksFile, dirname(runs), now.toISOString()], { timeout: 90_000, encoding: 'utf8' });
   assert.ifError(child.error);
   assert.notEqual(child.status, 0, child.stderr);
   assert.deepEqual(checkpoint().checkpoint.nextNodeIds, ['plan']);

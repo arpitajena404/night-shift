@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { workspaceDirectory } from './paths.js';
 import { interval, totalPasses } from './shift.js';
 
 const opens = Date.parse('2026-12-17T00:01:00+05:30');
@@ -47,8 +48,9 @@ export function verify(rows) {
   return { from: first.at, to: last.at, elapsedMinutes: Math.floor(elapsed / 60_000), passes: events.length };
 }
 
-export function evidence(runs) {
-  const root = join(runs, 'watch', 'shift');
+export function evidence(runs, workspaceRoot = process.cwd()) {
+  const safeRuns = workspaceDirectory(runs, workspaceRoot);
+  const root = join(safeRuns, 'watch', 'shift');
   const pointer = join(root, 'latest.json');
   if (!existsSync(pointer)) throw new Error('No six-hour shift started. Drill logs are not evidence.');
   const { id } = JSON.parse(readFileSync(pointer, 'utf8'));

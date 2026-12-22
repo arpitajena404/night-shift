@@ -27,7 +27,7 @@ function normalizeTask(task, index) {
 export function parseTasks(text) {
   const tasks = JSON.parse(text.replace(/^\uFEFF/, ''));
   if (!Array.isArray(tasks)) throw new TypeError('Expected a JSON array of tasks');
-  return tasks.map(normalizeTask);
+  return tasks.map((task, index) => normalizeTask(task, index));
 }
 
 export function prioritize({ date, tasks }) {

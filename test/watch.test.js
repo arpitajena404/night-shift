@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { gateStatus, investigate, testOutcome, fingerprint } from '../src/probes.js';
 import { runShift } from '../src/shift.js';
@@ -23,11 +23,11 @@ function sandbox(t) {
 
 test('real kill in investigator resumes saved scout without rerunning lint or gate', async t => {
   const runs = sandbox(t);
-  const child = spawnSync(process.execPath, [join(import.meta.dirname, 'fixtures/stop-watch.js'), runs],
+  const child = spawnSync(process.execPath, [join(import.meta.dirname, 'fixtures/stop-watch.js'), runs, dirname(runs)],
     { timeout: 120_000, encoding: 'utf8' });
   assert.ifError(child.error);
   assert.notEqual(child.status, 0, child.stderr);
-  const dir = await runShift({ runs, mode: 'drill' }, {
+  const dir = await runShift({ runs, workspaceRoot: dirname(runs), mode: 'drill' }, {
     display: quiet,
     execute: options => watchPass(options, {
       inspect: () => assert.fail('Scout ran twice'),
@@ -40,18 +40,18 @@ test('real kill in investigator resumes saved scout without rerunning lint or ga
   assert.equal(records.filter(row => row.event === 'lint.finished').length, 1);
   assert.equal(records.at(-1).restarts, 1);
   assert.match(readFileSync(join(dir, 'morning.md'), 'utf8'), /NOT_CONFIGURED/);
-  assert.throws(() => evidence(runs), /Drill logs/);
+  assert.throws(() => evidence(runs, dirname(runs)), /Drill logs/);
 });
 
 test('an interrupted check is retriable, with optional review isolated from the source', async t => {
   const runs = sandbox(t);
-  const opts = { runs, mode: 'drill', useTirion: true };
+  const opts = { runs, workspaceRoot: dirname(runs), mode: 'drill', useTirion: true };
   const execute = async () => ({ ...plan, tests: clean, tasks: [] });
   await assert.rejects(runShift(opts, { display: quiet, execute: () => { throw new Error('test interruption'); } }), /interruption/);
   const dir = await runShift(opts, { display: quiet, execute, advise: () => 'No changes recommended' });
   const saved = JSON.parse(readFileSync(join(dir, 'state.json'), 'utf8'));
   assert.equal(saved.review, 'No changes recommended');
-  const next = await runShift({ runs, mode: 'drill' }, { display: quiet, execute });
+  const next = await runShift({ runs, workspaceRoot: dirname(runs), mode: 'drill' }, { display: quiet, execute });
   assert.notEqual(next, dir);
   await assert.rejects(runShift({ runs, mode: 'other' }), /shift or drill/);
 });

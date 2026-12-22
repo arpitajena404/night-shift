@@ -1,0 +1,7 @@
+[
+  { "title": "Confirm the dentist appointment", "priority": "high" },
+  { "title": "Return library books", "due": "2026-10-01" },
+  { "title": "Pack lunch" },
+  { "title": "Sort the photo folder", "priority": "low" },
+  { "title": "Pay electricity bill", "done": true }
+]

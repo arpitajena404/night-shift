@@ -1,0 +1,38 @@
+name: Night Shift quality
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - name: SonarQube Cloud main gate
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          SONAR_HOST_URL: https://sonarcloud.io
+          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          : "${SONAR_ORGANIZATION:?Set the SonarQube organization key in Actions variables}"
+          : "${SONAR_PROJECT_KEY:?Set the imported project key in Actions variables}"
+          : "${SONAR_TOKEN:?Set the analysis token in Actions secrets}"
+          ./node_modules/.bin/sonar-scanner-npm -Dsonar.projectKey="$SONAR_PROJECT_KEY" -Dsonar.branch.name=main

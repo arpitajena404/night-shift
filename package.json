@@ -1,0 +1,34 @@
+{
+  "name": "omega-night-shift",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": "^22.18.0 || >=24" },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/main.js",
+    "shift": "node --env-file-if-exists=.env src/watch.js shift",
+    "shift:tirion": "node --env-file-if-exists=.env src/watch.js shift --tirion",
+    "drill": "node --env-file-if-exists=.env src/watch.js drill",
+    "evidence": "node --env-file-if-exists=.env src/watch.js evidence",
+    "nightly": "node --env-file-if-exists=.env src/main.js --nightly",
+    "lint": "eslint src test --max-warnings 0",
+    "test": "node --test --test-concurrency=1 \"test/*.test.js\"",
+    "coverage": "node --test --test-concurrency=1 --experimental-test-coverage --test-coverage-include=src/*.js --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info \"test/*.test.js\"",
+    "check": "npm run lint && npm run coverage",
+    "sonar": "npm run check && sonar-scanner-npm"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "1.9.0",
+    "@future-agi/omega-memory": "1.9.0",
+    "@future-agi/omega-sdk": "1.9.0"
+  },
+  "overrides": {
+    "@sonar/scan": { "node-forge": "1.4.5" }
+  },
+  "devDependencies": {
+    "@sonar/scan": "5.1.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-sonarjs": "4.2.3"
+  }
+}
